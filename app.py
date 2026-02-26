@@ -1,57 +1,69 @@
-from flask import Flask, render_template_string
+import streamlit as st
+import base64
 
-app = Flask(__name__)
+# 1. Configuración de la página
+st.set_page_config(page_title="Dibujo Interactivo", layout="centered")
 
-# This is the HTML page our app will show
-HTML_PAGE = """
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Click the Drawing!</title>
+# 2. Estilo CSS para fondo oscuro y centrado
+st.markdown("""
     <style>
-        body {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            background-color: #f0f8ff;
-            margin: 0;
-        }
-        img {
-            width: 300px;
-            cursor: pointer;
-            border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-        }
-        img:hover {
-            transform: scale(1.05);
-            transition: transform 0.2s;
-        }
+    .stApp {
+        background-color: #1a1a1a;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+    .container {
+        text-align: center;
+        margin-top: 100px;
+    }
+    .drawing {
+        width: 350px;
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+    .drawing:hover {
+        transform: scale(1.05);
+    }
+    .drawing:active {
+        transform: scale(0.95);
+    }
     </style>
-</head>
-<body>
+""", unsafe_allow_html=True)
 
-    <!-- The drawing image -->
-    <img src="/static/drawing.png" alt="My Drawing" onclick="playSound()" />
+# Función para leer archivos y pasarlos a la web
+def get_base64(file_path):
+    with open(file_path, "rb") as f:
+        return base64.b64encode(f.read()).decode()
 
-    <!-- The audio player (hidden) -->
-    <audio id="myAudio" src="/static/audio.mp3"></audio>
+try:
+    # 3. Cargar la imagen y el audio (asegúrate que se llamen así en GitHub)
+    img_b64 = get_base64("drawing.png")
+    audio_b64 = get_base64("audio.mp3")
+
+    # 4. El "corazón" del juego: HTML + JavaScript
+    # Esto hace que al hacer clic en la imagen, el audio suene
+    html_code = f"""
+    <div class="container">
+        <img src="data:image/png;base64,{img_b64}" class="drawing" onclick="playAudio()">
+        <audio id="myAudio">
+            <source src="data:audio/mp3;base64,{audio_b64}" type="audio/mp3">
+        </audio>
+    </div>
 
     <script>
-        function playSound() {
-            var audio = document.getElementById("myAudio");
-            audio.currentTime = 0;  // Restart from beginning each click
-            audio.play();
-        }
+    function playAudio() {{
+        var audio = document.getElementById("myAudio");
+        audio.currentTime = 0; // Reinicia el audio si hacen clic rápido
+        audio.play();
+    }}
     </script>
+    """
 
-</body>
-</html>
-"""
+    st.components.v1.html(html_code, height=500)
 
-@app.route("/")
-def home():
-    return render_template_string(HTML_PAGE)
+except FileNotFoundError:
+    st.error("❌ Error: No encuentro 'drawing.png' o 'audio.mp3'. Revisa que los nombres en GitHub sean exactos.")
 
-if __name__ == "__main__":
-    app.run(debug=True)
+# Mensaje para tu hijo debajo del dibujo
+st.markdown("<p style='text-align: center; color: white; opacity: 0.5;'>¡Haz clic en el dibujo para escuchar!</p>", unsafe_allow_html=True)
